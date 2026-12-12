@@ -86,7 +86,7 @@ hardware-ai-assistant/
 
 Clone the repository:
 
-    git clone YOUR_REPOSITORY_URL
+    git clone https://github.com/developwithpranjal/hardware-ai-assistant.git
     cd hardware-ai-assistant
 
 Create a virtual environment:
