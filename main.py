@@ -10,18 +10,20 @@ import subprocess
 
 from functools import wraps
 
+
 try:
     from google import genai
     from google.genai import types
 
     from diagnostics import analyze_performance
-
     from performance_history import analyze_performance_history
 
     from history_store import (
         save_samples,
         get_recent_samples
     )
+
+    from ram_upgrade import build_ram_upgrade_assessment
 
 except ImportError as error:
     print("ERROR: Required package or project file is missing.")
@@ -548,6 +550,22 @@ def get_memory_configuration():
                     "guarantee physical upgrade compatibility."
                 )
             }
+    if IS_WSL and not WINDOWS_HOST_AVAILABLE:
+
+        return {
+            "status": "not_available_in_wsl",
+            "source": "WSL2",
+            "installed_modules": [],
+            "upgrade_compatibility_verified": False,
+            "message": (
+                "WSL2 does not expose physical SMBIOS/DMI "
+                "memory information."
+            ),
+            "recommendation": (
+                "Use Windows WMI or inspect the machine "
+                "from native Linux."
+            )
+        }
 
     if not shutil.which("dmidecode"):
 
@@ -609,6 +627,22 @@ def get_memory_configuration():
             "Hardware information depends on firmware availability "
             "and permissions."
         )
+    }
+
+
+@trace_tool
+def get_ram_upgrade_assessment():
+    """Evaluate RAM upgrade possibilities using reported hardware evidence."""
+
+    configuration = get_memory_configuration()
+
+    assessment = build_ram_upgrade_assessment(
+        configuration
+    )
+
+    return {
+        "memory_configuration": configuration,
+        "upgrade_assessment": assessment
     }
 
 
@@ -746,12 +780,26 @@ def get_gpu_info():
 
     return {
         "graphics_adapters": devices,
-        "source": "Linux lspci",
+
+        "source": (
+            "WSL2 Linux PCI inspection"
+            if IS_WSL else "Linux lspci"
+        ),
+
+        "environment": (
+            "WSL2"
+            if IS_WSL else "Linux"
+        ),
+
         "note": (
-            "WSL2 may expose a virtualized graphics device."
+            "WSL2 may expose a virtualized graphics device "
+            "instead of the physical Windows GPU."
+            if IS_WSL else
+            "PCI device information was collected from Linux. "
+            "Physical device identity may require additional "
+            "vendor and driver verification."
         )
     }
-
 
 @trace_tool
 def get_disk_space_info():
@@ -1167,6 +1215,7 @@ AVAILABLE TOOLS:
 - get_diagnostic_report
 - get_performance_history
 - get_historical_performance_report
+- get_ram_upgrade_assessment
 
 TOOL SELECTION:
 1. Select only the tools needed for the user's question.
@@ -1179,6 +1228,13 @@ TOOL SELECTION:
 8. Use get_disk_space_info for free storage space questions.
 9. Use get_performance_snapshot for a direct current CPU/RAM usage question.
 10. Do not claim background monitoring is active.
+- Use get_ram_upgrade_assessment for RAM upgrade and
+  memory expansion questions.
+- Base upgrade explanations on the structured hardware evidence.
+- Never guarantee compatibility from firmware-reported maximum capacity.
+- Clearly distinguish occupied devices from confirmed physical slots.
+- If hardware information is unavailable, say that compatibility
+  cannot be determined.
 
 LANGUAGE:
 1. Always respond in English by default.
@@ -1247,7 +1303,8 @@ TOOLS = [
     get_performance_snapshot,
     get_diagnostic_report,
     get_performance_history,
-    get_historical_performance_report
+    get_historical_performance_report,
+get_ram_upgrade_assessment,
 ]
 
 
