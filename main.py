@@ -24,6 +24,7 @@ try:
     )
 
     from ram_upgrade import build_ram_upgrade_assessment
+    from storage_analysis import analyze_storage
 
 except ImportError as error:
     print("ERROR: Required package or project file is missing.")
@@ -737,6 +738,20 @@ def get_storage_info():
 
 
 @trace_tool
+def get_storage_compatibility_report():
+    """Analyze storage type, transport interface and capacity using hardware evidence."""
+
+    raw_storage = get_storage_info()
+
+    assessment = analyze_storage(raw_storage)
+
+    return {
+        "raw_storage_information": raw_storage,
+        "storage_assessment": assessment
+    }
+
+
+@trace_tool
 def get_gpu_info():
     """Inspect available graphics adapters and driver information."""
 
@@ -1216,6 +1231,8 @@ AVAILABLE TOOLS:
 - get_performance_history
 - get_historical_performance_report
 - get_ram_upgrade_assessment
+- get_storage_compatibility_report
+
 
 TOOL SELECTION:
 1. Select only the tools needed for the user's question.
@@ -1235,6 +1252,11 @@ TOOL SELECTION:
 - Clearly distinguish occupied devices from confirmed physical slots.
 - If hardware information is unavailable, say that compatibility
   cannot be determined.
+- Use get_storage_compatibility_report for SSD/HDD and NVMe/SATA questions.
+- Distinguish reported media type from interface type.
+- Never infer NVMe solely from a model name.
+- Treat RAID bus reporting as inconclusive for the underlying interface.
+- Treat OS-reported disk health as a reported status, not a complete drive health guarantee.
 
 LANGUAGE:
 1. Always respond in English by default.
@@ -1298,13 +1320,14 @@ TOOLS = [
     get_ram_info,
     get_memory_configuration,
     get_storage_info,
+    get_storage_compatibility_report,
     get_gpu_info,
     get_disk_space_info,
     get_performance_snapshot,
     get_diagnostic_report,
     get_performance_history,
     get_historical_performance_report,
-get_ram_upgrade_assessment,
+    get_ram_upgrade_assessment,
 ]
 
 
