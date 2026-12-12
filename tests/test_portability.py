@@ -82,6 +82,7 @@ def test_linux_gpu_detection(monkeypatch):
 
     monkeypatch.setattr(main, "WINDOWS_HOST_AVAILABLE", False)
     monkeypatch.setattr(main, "IS_WINDOWS", False)
+    monkeypatch.setattr(main, "IS_WSL", False)
 
     monkeypatch.setattr(
         main,
